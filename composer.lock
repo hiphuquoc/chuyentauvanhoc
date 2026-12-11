@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e99cc4d3399edcd06d2f0d1b9b0bc224",
+    "content-hash": "86d5da82ffdc4c03ebef7ccae3cdd7a2",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -82,6 +82,69 @@
                 }
             ],
             "time": "2025-02-13T15:07:54+00:00"
+        },
+        {
+            "name": "baseos/connect-laravel",
+            "version": "1.3.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/baseos-net/connect-laravel.git",
+                "reference": "266e91b17b9eeef7daeeebfc163125c823482d9b"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/baseos-net/connect-laravel/zipball/266e91b17b9eeef7daeeebfc163125c823482d9b",
+                "reference": "266e91b17b9eeef7daeeebfc163125c823482d9b",
+                "shasum": ""
+            },
+            "require": {
+                "composer-runtime-api": "^2.2",
+                "illuminate/console": "^9.0|^10.0|^11.0|^12.0|^13.0",
+                "illuminate/database": "^9.0|^10.0|^11.0|^12.0|^13.0",
+                "illuminate/http": "^9.0|^10.0|^11.0|^12.0|^13.0",
+                "illuminate/support": "^9.0|^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.1|^8.2|^8.3|^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "BaseOS\\Connect\\ConnectServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "BaseOS\\Connect\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "BaseOS",
+                    "homepage": "https://baseos.net"
+                }
+            ],
+            "description": "BaseOS Connect for Laravel — one-command pairing, HMAC receiver, Eloquent publisher.",
+            "homepage": "https://baseos.net/connect",
+            "keywords": [
+                "baseos",
+                "cms",
+                "connect",
+                "hmac",
+                "laravel",
+                "seo"
+            ],
+            "support": {
+                "docs": "https://baseos.net/connect",
+                "issues": "https://github.com/baseos-net/connect-laravel/issues",
+                "source": "https://github.com/baseos-net/connect-laravel"
+            },
+            "time": "2026-12-11T04:39:40+00:00",
+            "published-time": "2026-12-11T04:39:46+00:00"
         },
         {
             "name": "brick/math",
@@ -9400,5 +9463,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
