@@ -87,11 +87,8 @@ Route::get('/tai-tai-lieu', [HomeController::class, 'downloads'])->name('home.do
 Route::get('/buildTocContent', [BlogController::class, 'buildTocContent'])->name('main.blog.buildTocContent');
 Route::get('/exportPdfBlog', [BlogController::class, 'exportPdf'])->name('main.blog.exportPdf');
 
-Route::get('sitemap.xml', [SitemapController::class, 'mainSitemap'])->name('sitemap.main');
-Route::get('sitemap/category.xml', [SitemapController::class, 'childSitemap'])->name('sitemap.category');
-Route::get('sitemap/article.xml', [SitemapController::class, 'childSitemap'])->name('sitemap.article');
-Route::get('sitemap/product.xml', [SitemapController::class, 'childSitemap'])->name('sitemap.product');
-Route::get('sitemap/page.xml', [SitemapController::class, 'childSitemap'])->name('sitemap.page');
+Route::get('sitemap.xml', fn () => SitemapController::serve('sitemap.xml'))->name('sitemap.main');
+Route::get('sitemap/{type}.xml', fn ($type) => SitemapController::serve("sitemap/{$type}.xml"))->where('type', '[a-zA-Z0-9_-]+')->name('sitemap.child');
 
 Route::get("/{slug}/{slug2?}/{slug3?}/{slug4?}/{slug5?}", [RoutingController::class, 'routing'])->name('routing');
 
