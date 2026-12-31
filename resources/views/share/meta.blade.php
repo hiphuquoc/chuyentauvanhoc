@@ -1,6 +1,8 @@
 <title>{{ $share['title'] }}</title>
 <meta name="description" content="{{ $share['description'] }}" />
+@if($share['canonical_tag'] ?? true)
 <link rel="canonical" href="{{ $share['canonical'] }}" />
+@endif
 <meta property="og:locale" content="{{ $share['locale'] }}" />
 <meta property="og:title" content="{{ $share['title'] }}" />
 <meta property="og:description" content="{{ $share['description'] }}" />

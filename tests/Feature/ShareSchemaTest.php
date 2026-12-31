@@ -79,6 +79,28 @@ class ShareSchemaTest extends TestCase
     }
 
 
+    public function test_share_description_uses_brand_instead_of_hostname(): void
+    {
+        $brand = \App\Support\Share\ShareMeta::siteName();
+        $host = (string) (parse_url((string) config('share.public_origin'), PHP_URL_HOST) ?: parse_url(\App\Support\Share\ShareUrl::siteRoot(), PHP_URL_HOST));
+        $this->assertNotSame('', $brand);
+        $this->assertNotSame('', $host);
+        $share = \App\Support\Share\ShareMeta::build([
+            'title' => 'Trang mau',
+            'description' => 'Chao mung den '.$host,
+            'canonical' => \App\Support\Share\ShareUrl::siteRoot(),
+            'image' => '',
+            'type' => 'website',
+        ]);
+        if (strcasecmp($brand, $host) !== 0) {
+            $this->assertStringNotContainsString($host, $share['description']);
+            $this->assertStringContainsString($brand, $share['description']);
+        } else {
+            $this->assertStringContainsString($host, $share['description']);
+        }
+    }
+
+
     public function test_placeholder_share_description_is_replaced(): void
     {
         $share = \App\Support\Share\ShareMeta::build([

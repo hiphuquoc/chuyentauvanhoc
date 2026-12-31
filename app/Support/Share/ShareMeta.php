@@ -8,7 +8,7 @@ final class ShareMeta
 {
     /**
      * @param  array<string, mixed>  $input
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     public static function build(array $input): array
     {
@@ -28,6 +28,7 @@ final class ShareMeta
             'title' => $title !== '' ? $title : self::siteName(),
             'description' => self::usableDescription($description, $title),
             'canonical' => $canonical,
+            'canonical_tag' => (bool) ($input['canonical_tag'] ?? true),
             'image' => ShareCard::publicUrl($source),
             'type' => $type,
             'locale' => (string) ($input['locale'] ?? 'vi_VN'),
@@ -78,8 +79,13 @@ final class ShareMeta
     public static function canonical(string $url): string
     {
         $canonical = ShareUrl::absolute($url) ?: ShareUrl::siteRoot();
+        $canonical = self::stripDefaultLocale($canonical);
+        $root = ShareUrl::siteRoot();
+        if ($canonical === $root.'/') {
+            return $root;
+        }
 
-        return self::stripDefaultLocale($canonical);
+        return $canonical;
     }
 
 
@@ -87,15 +93,37 @@ final class ShareMeta
     {
         $description = self::plain($description);
         if ($description !== '' && ! self::isPlaceholderDescription($description)) {
-            return $description;
+            return self::withSiteBrand($description);
         }
         $fallback = self::plain($fallback);
         if ($fallback !== '' && ! self::isPlaceholderDescription($fallback)) {
-            return $fallback;
+            return self::withSiteBrand($fallback);
         }
         $schema = self::plain((string) config('schema.description', ''));
 
-        return $schema !== '' ? $schema : $fallback;
+        return self::withSiteBrand($schema !== '' ? $schema : $fallback);
+    }
+
+    private static function withSiteBrand(string $description): string
+    {
+        $brand = self::siteName();
+        if ($description === '' || $brand === '') {
+            return $description;
+        }
+        $hosts = [];
+        foreach ([ShareUrl::siteRoot(), (string) config('app.url'), (string) config('share.public_origin')] as $origin) {
+            $host = strtolower((string) (parse_url($origin, PHP_URL_HOST) ?: ''));
+            $bare = preg_replace('/^www\./', '', $host) ?: $host;
+            if ($bare !== '' && strcasecmp($brand, $bare) !== 0 && strcasecmp($brand, $host) !== 0) {
+                $hosts[$bare] = true;
+            }
+        }
+        foreach (array_keys($hosts) as $bare) {
+            $pattern = '/(?<![a-z0-9.-])(?:www\.)?'.preg_quote($bare, '/').'(?![a-z0-9.-])/i';
+            $description = preg_replace($pattern, $brand, $description) ?? $description;
+        }
+
+        return $description;
     }
 
     private static function isPlaceholderDescription(string $value): bool
