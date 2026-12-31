@@ -32,7 +32,7 @@ final class ShareCard
         $query = http_build_query([
             'u' => $absolute,
             's' => self::sign($absolute),
-            'v' => '5',
+            'v' => '6',
         ], '', '&', PHP_QUERY_RFC3986);
 
         return ShareUrl::siteRoot().'/share-card.jpg?'.$query;
@@ -179,6 +179,11 @@ final class ShareCard
 
             return null;
         }
+        if (! self::isLogoSource($source) && self::isBlankImage($image)) {
+            imagedestroy($image);
+
+            return null;
+        }
         if (self::isLogoSource($source)) {
             $jpeg = self::renderLogo($image);
             imagedestroy($image);
@@ -207,6 +212,89 @@ final class ShareCard
         $jpeg = ob_get_clean();
 
         return is_string($jpeg) && strlen($jpeg) > 4000 ? $jpeg : null;
+    }
+
+
+    /**
+     * @param  \GdImage|resource  $image
+     */
+    private static function isBlankImage($image): bool
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $stepX = max(1, intdiv($width, 36));
+        $stepY = max(1, intdiv($height, 20));
+        $sum = 0.0;
+        $sumSq = 0.0;
+        $count = 0;
+        for ($y = 0; $y < $height; $y += $stepY) {
+            for ($x = 0; $x < $width; $x += $stepX) {
+                $rgb = imagecolorat($image, $x, $y);
+                $value = ((($rgb >> 16) & 255) + (($rgb >> 8) & 255) + ($rgb & 255)) / 3;
+                $sum += $value;
+                $sumSq += $value * $value;
+                $count++;
+            }
+        }
+        if ($count === 0) {
+            return true;
+        }
+        $avg = $sum / $count;
+        $variance = ($sumSq / $count) - ($avg * $avg);
+
+        return ($avg >= 248 && $variance < 12) || ($avg <= 8 && $variance < 12);
+    }
+
+    private static function usableFallbackHost(?string $url): bool
+    {
+        $host = ShareUrl::host((string) $url);
+        if ($host === null) {
+            return false;
+        }
+        foreach ([
+            ShareUrl::siteRoot(),
+            (string) config('app.url'),
+            (string) config('share.public_origin'),
+        ] as $candidate) {
+            if ($host === ShareUrl::host($candidate)) {
+                return true;
+            }
+        }
+
+        return $host === 'storage.googleapis.com' || str_ends_with($host, '.storage.googleapis.com');
+    }
+
+
+    private static function namesAnotherBrand(string $value): bool
+    {
+        $file = strtolower(basename((string) (parse_url($value, PHP_URL_PATH) ?: $value)));
+        $own = strtolower((string) preg_replace('/[^a-z0-9]+/', '', config('schema.name').' '.config('app.name').' '.(ShareUrl::host(ShareUrl::siteRoot()) ?: '')));
+        foreach (['hoptackinhdoanh', 'hitour', 'condaolife', 'zenpot', 'wallsora', 'wrpfvietnam', 'vitravel', 'ninedashline', 'paracelislands', 'websitekiengiang', 'chuyentauvanhoc', 'liendoancutathehinh'] as $brand) {
+            if (str_contains($file, $brand) && ! str_contains($own, $brand)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function localImageIsBlank(string $file): bool
+    {
+        if (! is_file($file) || filesize($file) > 8_000_000) {
+            return false;
+        }
+        $bytes = file_get_contents($file);
+        if (! is_string($bytes) || $bytes === '') {
+            return false;
+        }
+        $image = @imagecreatefromstring($bytes);
+        if ($image === false) {
+            return false;
+        }
+        $blank = self::isBlankImage($image);
+        imagedestroy($image);
+
+        return $blank;
     }
 
     private static function download(string $source): ?string
@@ -334,7 +422,7 @@ final class ShareCard
         ] as $candidate) {
             foreach (self::pathVariants($candidate) as $variant) {
                 $absolute = ShareUrl::absolute($variant);
-                if ($absolute && $absolute !== $current && ! self::isWeakSource($absolute)) {
+                if ($absolute && $absolute !== $current && ! self::isWeakSource($absolute) && self::usableFallbackHost($absolute) && ! self::namesAnotherBrand($absolute)) {
                     $sources[] = $absolute;
                 }
             }
@@ -388,10 +476,13 @@ final class ShareCard
                 }
                 $name = $fileInfo->getFilename();
                 $file = $fileInfo->getPathname();
-                if (! preg_match('/\.(jpe?g|png|webp)$/i', $name) || self::isWeakSource($name) || self::isWeakSource($file)) {
+                if (! preg_match('/\.(jpe?g|png|webp)$/i', $name) || self::isWeakSource($name) || self::isWeakSource($file) || self::namesAnotherBrand($name)) {
                     continue;
                 }
                 if (preg_match('/admin|vendor|icon|sprite|avatar-default/i', $file)) {
+                    continue;
+                }
+                if (! self::isLogoSource($name) && self::localImageIsBlank($file)) {
                     continue;
                 }
                 $size = (int) $fileInfo->getSize();
@@ -408,9 +499,6 @@ final class ShareCard
                     $best = $file;
                     $bestScore = $score;
                 }
-            }
-            if ($best !== null) {
-                break;
             }
         }
         if ($best === null) {
@@ -604,7 +692,7 @@ final class ShareCard
 
     private static function cachePath(string $source): string
     {
-        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v4').'.jpg');
+        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v5').'.jpg');
     }
 
     private static function defaultImage(): string

@@ -26,7 +26,7 @@ final class ShareMeta
 
         return [
             'title' => $title !== '' ? $title : self::siteName(),
-            'description' => $description,
+            'description' => self::usableDescription($description, $title),
             'canonical' => $canonical,
             'image' => ShareCard::publicUrl($source),
             'type' => $type,
@@ -80,6 +80,32 @@ final class ShareMeta
         $canonical = ShareUrl::absolute($url) ?: ShareUrl::siteRoot();
 
         return self::stripDefaultLocale($canonical);
+    }
+
+
+    public static function usableDescription(string $description, string $fallback = ''): string
+    {
+        $description = self::plain($description);
+        if ($description !== '' && ! self::isPlaceholderDescription($description)) {
+            return $description;
+        }
+        $fallback = self::plain($fallback);
+        if ($fallback !== '' && ! self::isPlaceholderDescription($fallback)) {
+            return $fallback;
+        }
+        $schema = self::plain((string) config('schema.description', ''));
+
+        return $schema !== '' ? $schema : $fallback;
+    }
+
+    private static function isPlaceholderDescription(string $value): bool
+    {
+        $normalized = mb_strtolower(trim($value, " \t.!?"));
+
+        return in_array($normalized, [
+            'viết 1 đoạn giới thiệu về bạn',
+            'write a short introduction about yourself',
+        ], true) || str_contains($normalized, 'lorem ipsum');
     }
 
     public static function plain(string $value): string
