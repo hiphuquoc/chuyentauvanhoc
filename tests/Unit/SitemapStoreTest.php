@@ -19,6 +19,17 @@ class SitemapStoreTest extends TestCase
         $this->assertNotFalse(simplexml_load_string($xml));
     }
 
+    public function test_escape_drops_xml_control_characters()
+    {
+        $xml = SitemapXml::urlset([
+            ['loc' => "https://example.com/a\x1cb", 'title' => "Cong ty\x1c mau", 'image' => 'https://example.com/a.jpg'],
+        ], true);
+
+        $this->assertStringNotContainsString("\x1c", $xml);
+        $this->assertStringContainsString('https://example.com/ab', $xml);
+        $this->assertNotFalse(simplexml_load_string($xml));
+    }
+
     public function test_failed_publish_keeps_previous_sitemap()
     {
         $root = sys_get_temp_dir().'/sitemap-store-'.bin2hex(random_bytes(4));

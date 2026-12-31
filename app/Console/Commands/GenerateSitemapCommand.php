@@ -14,6 +14,7 @@ class GenerateSitemapCommand extends Command
 
     public function handle()
     {
+        $this->raiseMemoryLimit();
         $lockPath = storage_path('app/sitemaps/.generate.lock');
         if (! is_dir(dirname($lockPath))) {
             mkdir(dirname($lockPath), 0775, true);
@@ -76,5 +77,38 @@ class GenerateSitemapCommand extends Command
         }
 
         return false;
+    }
+
+    private function raiseMemoryLimit()
+    {
+        $limit = (string) ini_get('memory_limit');
+        if ($limit === '-1') {
+            return;
+        }
+        $bytes = $this->memoryBytes($limit);
+        if ($bytes > 0 && $bytes < 512 * 1024 * 1024) {
+            ini_set('memory_limit', '512M');
+        }
+    }
+
+    private function memoryBytes($limit)
+    {
+        $limit = trim((string) $limit);
+        if ($limit === '' || ! preg_match('/^(\d+)([KMG])?$/i', $limit, $match)) {
+            return 0;
+        }
+        $value = (int) $match[1];
+        $unit = strtoupper($match[2] ?? '');
+        if ($unit === 'G') {
+            return $value * 1024 * 1024 * 1024;
+        }
+        if ($unit === 'M') {
+            return $value * 1024 * 1024;
+        }
+        if ($unit === 'K') {
+            return $value * 1024;
+        }
+
+        return $value;
     }
 }

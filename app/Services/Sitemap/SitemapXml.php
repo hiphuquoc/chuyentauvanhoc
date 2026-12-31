@@ -10,7 +10,25 @@ class SitemapXml
 {
     public static function escape($value)
     {
-        return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars(self::xmlText($value), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * Bỏ ký tự XML 1.0 không hợp lệ. htmlspecialchars không loại các ký tự điều khiển này.
+     */
+    public static function xmlText($value)
+    {
+        $value = (string) $value;
+        if ($value === '') {
+            return '';
+        }
+        if (! mb_check_encoding($value, 'UTF-8')) {
+            $converted = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
+            $value = is_string($converted) ? $converted : '';
+        }
+        $clean = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $value);
+
+        return is_string($clean) ? $clean : '';
     }
 
     public static function sitemapIndex(array $entries)
