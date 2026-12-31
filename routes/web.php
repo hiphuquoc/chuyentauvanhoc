@@ -89,6 +89,7 @@ Route::get('/exportPdfBlog', [BlogController::class, 'exportPdf'])->name('main.b
 
 Route::get('sitemap.xml', fn () => SitemapController::serve('sitemap.xml'))->name('sitemap.main');
 Route::get('sitemap/{type}.xml', fn ($type) => SitemapController::serve("sitemap/{$type}.xml"))->where('type', '[a-zA-Z0-9_-]+')->name('sitemap.child');
+Route::get('sitemap/{language}/{type}.xml', fn ($language, $type) => SitemapController::legacy(request(), $language, $type))->where('language', '[a-z]{2}')->where('type', '[a-zA-Z0-9_-]+')->name('sitemap.childForLanguage');
 
 Route::get("/{slug}/{slug2?}/{slug3?}/{slug4?}/{slug5?}", [RoutingController::class, 'routing'])->name('routing');
 
