@@ -94,7 +94,7 @@ class SitemapPublisher
         $count = 0;
         $bytes = 0;
         $lastmod = null;
-        $pages = [];
+        $chunks = [];
         $open = SitemapXml::urlsetOpen($this->withImage);
         $close = SitemapXml::urlsetClose();
 
@@ -105,7 +105,7 @@ class SitemapPublisher
             }
             $entryBytes = strlen($entry);
             if ($count > 0 && ($count >= $max || ($bytes + $entryBytes + strlen($open) + strlen($close)) > 47185920)) {
-                $pages[] = ['page' => $page, 'body' => $buffer, 'urls' => $count, 'lastmod' => $lastmod];
+                $chunks[] = $this->flushChunk($staging, $group, $page, $open, $buffer, $close, $count, $lastmod);
                 $page++;
                 $buffer = '';
                 $count = 0;
@@ -120,15 +120,18 @@ class SitemapPublisher
             }
         }
         if ($count > 0) {
-            $pages[] = ['page' => $page, 'body' => $buffer, 'urls' => $count, 'lastmod' => $lastmod];
+            $chunks[] = $this->flushChunk($staging, $group, $page, $open, $buffer, $close, $count, $lastmod);
         }
 
         $written = [];
-        $totalPages = count($pages);
-        foreach ($pages as $chunk) {
+        $totalPages = count($chunks);
+        foreach ($chunks as $chunk) {
             $file = $this->leafName($group, $chunk['page'], $totalPages);
-            $xml = $open.$chunk['body'].$close;
-            $this->store->write($staging, $file, $xml);
+            $from = rtrim((string) $staging, '/').'/'.$chunk['part'];
+            $to = rtrim((string) $staging, '/').'/'.$file;
+            if (! rename($from, $to)) {
+                throw new \RuntimeException('Không chốt được file sitemap: '.$file);
+            }
             $written[] = [
                 'file' => $file,
                 'urls' => $chunk['urls'],
@@ -137,6 +140,19 @@ class SitemapPublisher
         }
 
         return $written;
+    }
+
+    private function flushChunk($staging, $group, $page, $open, $buffer, $close, $count, $lastmod)
+    {
+        $part = 'sitemap/'.$group.'.part'.(int) $page.'.xml';
+        $this->store->write($staging, $part, $open.$buffer.$close);
+
+        return [
+            'part' => $part,
+            'page' => (int) $page,
+            'urls' => (int) $count,
+            'lastmod' => $lastmod,
+        ];
     }
 
     private function safeGroup($group)

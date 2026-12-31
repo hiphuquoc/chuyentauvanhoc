@@ -36,6 +36,7 @@ class SitemapStoreTest extends TestCase
         $before = $store->readLive('sitemap.xml');
         $this->assertStringContainsString('sitemap/pages_vi_1.xml', $before);
         $this->assertStringContainsString('sitemap/pages_vi_2.xml', $before);
+        $this->assertFileDoesNotExist($root.'/sitemap/pages_vi.part1.xml');
 
         try {
             $publisher->publishGroups([
