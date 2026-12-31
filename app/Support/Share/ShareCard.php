@@ -461,8 +461,7 @@ final class ShareCard
             public_path('storage/images'),
             public_path('images'),
         ];
-        $best = null;
-        $bestScore = 0;
+        $ranked = [];
         foreach ($roots as $root) {
             if (! is_dir($root)) {
                 continue;
@@ -482,9 +481,6 @@ final class ShareCard
                 if (preg_match('/admin|vendor|icon|sprite|avatar-default/i', $file)) {
                     continue;
                 }
-                if (! self::isLogoSource($name) && self::localImageIsBlank($file)) {
-                    continue;
-                }
                 $size = (int) $fileInfo->getSize();
                 if ($size < 8000 || $size > 8_000_000) {
                     continue;
@@ -495,11 +491,17 @@ final class ShareCard
                 } elseif (preg_match('/logo/i', $name)) {
                     $score += 1_000_000;
                 }
-                if ($score > $bestScore) {
-                    $best = $file;
-                    $bestScore = $score;
-                }
+                $ranked[] = [$score, $file, $name];
             }
+        }
+        usort($ranked, static fn (array $left, array $right): int => $right[0] <=> $left[0]);
+        $best = null;
+        foreach (array_slice($ranked, 0, 8) as [$score, $file, $name]) {
+            if (! self::isLogoSource($name) && self::localImageIsBlank($file)) {
+                continue;
+            }
+            $best = $file;
+            break;
         }
         if ($best === null) {
             return null;
