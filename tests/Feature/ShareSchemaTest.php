@@ -43,6 +43,7 @@ class ShareSchemaTest extends TestCase
         $this->assertStringNotContainsString('article:published_time', $html);
         $this->assertStringNotContainsString('aggregateRating', $html);
         $this->assertStringNotContainsString('CreativeWorkSeries', $html);
+        $this->assertJsonLdContext($html);
     }
 
     public function test_product_graph_requires_real_price_for_offer(): void
@@ -92,5 +93,17 @@ class ShareSchemaTest extends TestCase
             $this->markTestSkipped('Trang chủ chưa render được trong database test.');
         }
         $home->assertOk();
+    }
+
+    private function assertJsonLdContext(string $html): void
+    {
+        $this->assertStringNotContainsString('__contextArgs', $html);
+        preg_match_all('/<script[^>]*application\/ld\+json[^>]*>(.*?)<\/script>/is', $html, $scripts);
+        $this->assertNotEmpty($scripts[1]);
+        foreach ($scripts[1] as $script) {
+            $data = json_decode($script, true);
+            $this->assertIsArray($data, 'JSON-LD phải parse được.');
+            $this->assertSame('https://schema.org', $data['@context'] ?? null);
+        }
     }
 }

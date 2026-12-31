@@ -24,6 +24,8 @@ JSON-LD đi qua `App\Support\Schema\JsonLd` và `SchemaGraph`. Organization và 
 
 Không khai báo điểm đánh giá, giá trang chủ hoặc CreativeWorkSeries giả.
 
+Trong file Blade, khóa `@context` viết `@@context` để Blade không biên dịch thành chỉ thị context. JSON-LD đã render phải parse được và có `@context` là `https://schema.org`.
+
 ## Kiểm tra
 
 1. Mở HTML trang, lấy `og:image`.
