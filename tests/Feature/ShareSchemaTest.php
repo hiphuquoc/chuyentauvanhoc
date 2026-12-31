@@ -68,6 +68,16 @@ class ShareSchemaTest extends TestCase
         $this->assertFalse(ShareCard::valid($source, ShareCard::sign($source)));
     }
 
+
+    public function test_share_brand_and_home_canonical_are_normalized(): void
+    {
+        $schema = trim((string) config('schema.name'));
+        $this->assertNotSame('', $schema);
+        $this->assertSame($schema, \App\Support\Share\ShareMeta::siteName((string) config('app.name')));
+        $root = \App\Support\Share\ShareUrl::siteRoot();
+        $this->assertSame($root, \App\Support\Share\ShareMeta::canonical($root.'/vi'));
+    }
+
     /** @return array{0: \Illuminate\Testing\TestResponse, 1: string} */
     private function homepage(): array
     {

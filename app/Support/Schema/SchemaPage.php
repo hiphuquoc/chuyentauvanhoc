@@ -102,9 +102,9 @@ final class SchemaPage
             ?: self::value($item, ['seo_description', 'description']);
         $slug = self::value($seo, ['slug_full', 'seo_alias_full', 'link_canonical'])
             ?: self::value($item, ['slug_full', 'seo_alias_full']);
-        $url = $slug !== '' ? ShareUrl::siteRoot().'/'.ltrim($slug, '/') : ShareUrl::siteRoot();
+        $url = ShareMeta::canonical($slug !== '' ? ShareUrl::siteRoot().'/'.ltrim($slug, '/') : ShareUrl::siteRoot());
         if (! empty($vars['listingCanonical'])) {
-            $url = (string) $vars['listingCanonical'];
+            $url = ShareMeta::canonical((string) $vars['listingCanonical']);
         }
         $image = \App\Support\Share\ShareImage::from($seo, $item, $vars['files'] ?? null);
         $type = self::value($seo, ['type']) ?: self::value($item, ['type']);
@@ -280,7 +280,7 @@ final class SchemaPage
             }
             $crumbs[] = [
                 'name' => $name,
-                'url' => str_starts_with($slug, 'http') ? $slug : ShareUrl::siteRoot().'/'.ltrim($slug, '/'),
+                'url' => ShareMeta::canonical(str_starts_with($slug, 'http') ? $slug : ShareUrl::siteRoot().'/'.ltrim($slug, '/')),
             ];
         }
 
@@ -311,7 +311,7 @@ final class SchemaPage
             }
             $items[] = [
                 'name' => $name,
-                'url' => str_starts_with($slug, 'http') ? $slug : ShareUrl::siteRoot().'/'.ltrim($slug, '/'),
+                'url' => ShareMeta::canonical(str_starts_with($slug, 'http') ? $slug : ShareUrl::siteRoot().'/'.ltrim($slug, '/')),
             ];
         }
 

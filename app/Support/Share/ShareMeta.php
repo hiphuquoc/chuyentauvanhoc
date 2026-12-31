@@ -14,8 +14,7 @@ final class ShareMeta
     {
         $title = self::plain((string) ($input['title'] ?? ''));
         $description = self::plain((string) ($input['description'] ?? ''));
-        $canonical = ShareUrl::absolute((string) ($input['canonical'] ?? '')) ?: ShareUrl::siteRoot();
-        $canonical = self::stripDefaultLocale($canonical);
+        $canonical = self::canonical((string) ($input['canonical'] ?? ''));
         $source = (string) ($input['image'] ?? '');
         $type = (string) ($input['type'] ?? 'website');
         if ($type === '' || $type === 'website') {
@@ -26,13 +25,13 @@ final class ShareMeta
         }
 
         return [
-            'title' => $title !== '' ? $title : (string) config('app.name'),
+            'title' => $title !== '' ? $title : self::siteName(),
             'description' => $description,
             'canonical' => $canonical,
             'image' => ShareCard::publicUrl($source),
             'type' => $type,
             'locale' => (string) ($input['locale'] ?? 'vi_VN'),
-            'site_name' => self::plain((string) ($input['site_name'] ?? config('app.name'))),
+            'site_name' => self::siteName((string) ($input['site_name'] ?? '')),
             'published' => $type === 'article' ? (string) ($input['published'] ?? '') : '',
             'modified' => $type === 'article' ? (string) ($input['modified'] ?? '') : '',
             'twitter_creator' => self::plain((string) ($input['twitter_creator'] ?? '')),
@@ -48,6 +47,38 @@ final class ShareMeta
             'product', 'tour', 'hotel' => 'product',
             default => 'website',
         };
+    }
+
+
+    public static function siteName(string $given = ''): string
+    {
+        $given = self::plain($given);
+        $schema = self::plain((string) config('schema.name', ''));
+        $app = self::plain((string) config('app.name', ''));
+        $host = strtolower((string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: ''));
+        if ($given !== '' && ! self::isGenericSiteName($given, $app, $host)) {
+            return $given;
+        }
+        if ($schema !== '' && ! self::isGenericSiteName($schema, $app, $host)) {
+            return $schema;
+        }
+
+        return $given !== '' ? $given : ($schema !== '' ? $schema : $app);
+    }
+
+
+    private static function isGenericSiteName(string $value, string $app, string $host): bool
+    {
+        $bare = preg_replace('/^www\./', '', $host) ?: $host;
+
+        return $value === $app || strcasecmp($value, $host) === 0 || strcasecmp($value, $bare) === 0;
+    }
+
+    public static function canonical(string $url): string
+    {
+        $canonical = ShareUrl::absolute($url) ?: ShareUrl::siteRoot();
+
+        return self::stripDefaultLocale($canonical);
     }
 
     public static function plain(string $value): string
