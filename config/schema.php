@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'name' => 'Chuyến tàu Văn học',
+    'description' => 'Trang văn học và bài viết giáo dục.',
+    'organization_type' => 'EducationalOrganization',
+    'article_type' => 'Article',
+    'event_type' => 'Event',
+    'commerce_kind' => 'product',
+    'language' => 'vi',
+    'home_label' => 'Trang chủ',
+    'logo' => '',
+    'image' => '',
+    'email' => '',
+    'telephone' => '',
+    'address' => '',
+    'country' => 'VN',
+    'same_as' => [],
+    'kinds' => [
+        'home' => 'website',
+        'blog_info' => 'article',
+        'category_blog' => 'listing',
+        'company_info' => 'company',
+        'company_detail' => 'company',
+        'page_info' => 'website',
+        'tour_info' => 'tour',
+        'hotel_info' => 'hotel',
+        'product_info' => 'product',
+        'wallpaper_info' => 'product',
+    ],
+];

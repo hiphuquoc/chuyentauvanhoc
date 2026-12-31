@@ -1,0 +1,32 @@
+# Ảnh chia sẻ và schema
+
+Khi dán link vào ứng dụng nhắn tin, trình thu thập đọc thẻ Open Graph. `og:image` luôn là JPEG 1200×630 cùng tên miền trang: `/share-card.jpg`. Ảnh gốc được chuẩn hóa thành URL `http(s)` tuyệt đối, rồi mới ký bằng `APP_KEY` và chuyển sang JPEG.
+
+Máy chủ chỉ lấy ảnh từ host của site, `SHARE_PUBLIC_ORIGIN`, host ảnh mặc định và `SHARE_ALLOWED_HOSTS`. Ảnh nằm trên đĩa được đọc trực tiếp. Nếu URL local trả HTML hoặc file chưa có trên máy local, bộ tạo thẻ thử cùng đường dẫn trên tên miền public. Ảnh mặc định kiểu `image-default`, URL trang chủ và ảnh placeholder không được dùng làm ảnh chia sẻ. Khi ảnh trang lỗi, thẻ lấy logo hoặc ảnh thật của site. JPEG đã tạo được lưu tại `storage/app/share-cards`. Lượt ghi cache lỗi vẫn trả JPEG, không trả HTML.
+
+`og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article` hoặc `product` theo loại trang.
+
+Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
+
+JSON-LD đi qua `App\Support\Schema\JsonLd` và `SchemaGraph`. Organization và WebSite khai báo một lần. Loại chính theo trang:
+
+| Loại trang | Schema |
+| --- | --- |
+| Trang chủ, trang tĩnh | WebPage |
+| Bài viết | Article hoặc BlogPosting |
+| Danh sách, chuyên mục | CollectionPage và ItemList khi có mục |
+| Doanh nghiệp | Organization của doanh nghiệp đó |
+| Sản phẩm | Product, chỉ kèm Offer khi có giá thật |
+| Tour | TouristTrip |
+| Khách sạn | Hotel |
+| Sự kiện | Event hoặc SportsEvent khi có ngày bắt đầu |
+| Hỏi đáp | FAQPage khi trang có câu hỏi và câu trả lời |
+
+Không khai báo điểm đánh giá, giá trang chủ hoặc CreativeWorkSeries giả.
+
+## Kiểm tra
+
+1. Mở HTML trang, lấy `og:image`.
+2. Tải URL đó và xác nhận `Content-Type: image/jpeg`, JPEG 1200×630, dung lượng lớn hơn ảnh nền trống.
+3. Đọc JSON-LD và đối chiếu loại schema với loại trang.
+4. Chạy `php artisan test --filter=Share`.
