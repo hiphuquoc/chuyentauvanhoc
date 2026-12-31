@@ -4,7 +4,7 @@ Khi dán link vào ứng dụng nhắn tin, trình thu thập đọc thẻ Open 
 
 Máy chủ chỉ lấy ảnh từ host của site, `SHARE_PUBLIC_ORIGIN`, host ảnh mặc định và `SHARE_ALLOWED_HOSTS`. Ảnh nằm trên đĩa được đọc trực tiếp. Nếu URL local trả HTML hoặc file chưa có trên máy local, bộ tạo thẻ thử cùng đường dẫn trên tên miền public. Ảnh mặc định kiểu `image-default`, URL trang chủ và ảnh placeholder không được dùng làm ảnh chia sẻ. Khi ảnh trang lỗi, thẻ lấy logo hoặc ảnh thật của site. JPEG đã tạo được lưu tại `storage/app/share-cards`. Lượt ghi cache lỗi vẫn trả JPEG, không trả HTML.
 
-`og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article` hoặc `product` theo loại trang.
+`og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article` hoặc `product` theo loại trang. `article:published_time` chỉ xuất hiện khi `og:type` là `article`.
 
 Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
 

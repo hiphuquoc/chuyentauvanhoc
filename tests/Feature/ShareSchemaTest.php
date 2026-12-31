@@ -40,6 +40,7 @@ class ShareSchemaTest extends TestCase
         $this->requireHomepage($home);
         $this->assertStringContainsString('application/ld+json', $html);
         $this->assertStringContainsString('WebPage', $html);
+        $this->assertStringNotContainsString('article:published_time', $html);
         $this->assertStringNotContainsString('aggregateRating', $html);
         $this->assertStringNotContainsString('CreativeWorkSeries', $html);
     }

@@ -32,6 +32,7 @@ final class ShareCard
         $query = http_build_query([
             'u' => $absolute,
             's' => self::sign($absolute),
+            'v' => '3',
         ], '', '&', PHP_QUERY_RFC3986);
 
         return ShareUrl::siteRoot().'/share-card.jpg?'.$query;

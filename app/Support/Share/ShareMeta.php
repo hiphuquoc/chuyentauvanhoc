@@ -33,8 +33,8 @@ final class ShareMeta
             'type' => $type,
             'locale' => (string) ($input['locale'] ?? 'vi_VN'),
             'site_name' => self::plain((string) ($input['site_name'] ?? config('app.name'))),
-            'published' => (string) ($input['published'] ?? ''),
-            'modified' => (string) ($input['modified'] ?? ''),
+            'published' => $type === 'article' ? (string) ($input['published'] ?? '') : '',
+            'modified' => $type === 'article' ? (string) ($input['modified'] ?? '') : '',
             'twitter_creator' => self::plain((string) ($input['twitter_creator'] ?? '')),
         ];
     }
