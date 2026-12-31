@@ -1,4 +1,4 @@
-<meta name="robots" content="index,follow">
+<meta name="robots" content="{{ request()->attributes->get('share_robots', 'index,follow') }}">
 <meta name="fragment" content="!"/>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">

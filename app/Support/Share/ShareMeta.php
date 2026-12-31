@@ -45,6 +45,7 @@ final class ShareMeta
         return match ($kind) {
             'article', 'blog' => 'article',
             'product', 'tour', 'hotel' => 'product',
+            'profile' => 'profile',
             default => 'website',
         };
     }

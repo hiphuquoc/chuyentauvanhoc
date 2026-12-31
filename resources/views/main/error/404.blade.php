@@ -1,4 +1,18 @@
 @extends('layouts.main')
+@push('meta-info')
+    @php
+        $share = \App\Support\Share\ShareMeta::build([
+            'title' => 'Không tìm thấy trang | Chuyến tàu Văn học',
+            'description' => 'Đường dẫn này không còn hoặc chưa từng tồn tại trên Chuyến tàu Văn học.',
+            'canonical' => url()->current(),
+            'image' => '',
+            'type' => 'website',
+            'locale' => 'vi_VN',
+            'site_name' => 'Chuyến tàu văn học',
+        ]);
+    @endphp
+    @include('share.meta', ['share' => $share])
+@endpush
 @section('content')
     
     <div class="errorBox">

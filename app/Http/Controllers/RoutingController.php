@@ -90,10 +90,9 @@ class RoutingController extends Controller {
             }
         }else {
             /* 404 */
-            $xhtml = $this->htmlCacheService->getOrRender('404', function () {
-                return view('main.error.404')->render();
-            }, true);
-            echo $xhtml;
+            request()->attributes->set('share_robots', 'noindex,follow');
+            $xhtml = view('main.error.404')->render();
+            return response($xhtml, 404)->header('X-Robots-Tag', 'noindex, follow');
         }
     }
 

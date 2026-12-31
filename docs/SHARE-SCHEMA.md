@@ -6,9 +6,9 @@ Máy chủ chỉ lấy ảnh từ host của site, `SHARE_PUBLIC_ORIGIN`, host �
 
 `og:site_name` lấy tên schema của site, không lấy slug `APP_NAME` hay tên miền.
 
-`og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article` hoặc `product` theo loại trang. `article:published_time` chỉ xuất hiện khi `og:type` là `article`.
+`og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article`, `product` hoặc `profile` theo loại trang. `article:published_time` chỉ xuất hiện khi `og:type` là `article`.
 
-Khi SEO chưa có ảnh, hệ thống lấy ảnh của nội dung trang. Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
+Khi SEO chưa có ảnh, hệ thống lấy ảnh của nội dung trang. Logo không bị cắt theo khung 1200×630: thẻ đặt logo nguyên khung trên nền thương hiệu. Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
 
 JSON-LD đi qua `App\Support\Schema\JsonLd` và `SchemaGraph`. Organization và WebSite khai báo một lần. Loại chính theo trang:
 
@@ -44,3 +44,5 @@ Trong file Blade, khóa `@context` viết `@@context` để Blade không biên d
 | Bài viết | Article |
 | Chuyên mục | CollectionPage |
 | Trang | WebPage |
+
+Trang không còn nội dung trả 404, không chuyển về trang chủ.

@@ -32,7 +32,7 @@ final class ShareCard
         $query = http_build_query([
             'u' => $absolute,
             's' => self::sign($absolute),
-            'v' => '3',
+            'v' => '5',
         ], '', '&', PHP_QUERY_RFC3986);
 
         return ShareUrl::siteRoot().'/share-card.jpg?'.$query;
@@ -105,6 +105,62 @@ final class ShareCard
         return (bool) preg_match('/image-default|default[-_]?\d+x\d+|placeholder|no[-_]?image|background-of-image|dummy\.|favicon|empty-cart|bg-wave|\/svg\//i', $path);
     }
 
+
+    public static function isLogoSource(?string $source): bool
+    {
+        $path = strtolower((string) parse_url((string) $source, PHP_URL_PATH));
+
+        return $path !== '' && (bool) preg_match('/(?:^|[\/_-])logo(?:[\/_.-]|$)/', $path);
+    }
+
+    /**
+     * @param  \GdImage|resource  $image
+     */
+    private static function renderLogo($image): ?string
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $canvas = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
+        $bg = imagecolorallocate($canvas, 18, 32, 56);
+        $panel = imagecolorallocate($canvas, 28, 48, 78);
+        $fg = imagecolorallocate($canvas, 236, 240, 245);
+        $muted = imagecolorallocate($canvas, 186, 198, 214);
+        $accent = imagecolorallocate($canvas, 232, 176, 74);
+        imagefilledrectangle($canvas, 0, 0, self::WIDTH, self::HEIGHT, $bg);
+        imagefilledrectangle($canvas, 0, 0, 18, self::HEIGHT, $accent);
+        imagefilledrectangle($canvas, 56, 48, 1144, 582, $panel);
+
+        $box = 280;
+        $scale = min($box / max(1, $width), $box / max(1, $height));
+        $drawW = max(1, (int) round($width * $scale));
+        $drawH = max(1, (int) round($height * $scale));
+        $dstX = (int) ((self::WIDTH - $drawW) / 2);
+        $dstY = 78;
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $image, $dstX, $dstY, 0, 0, $drawW, $drawH, $width, $height);
+
+        $label = trim((string) (config('schema.name') ?: config('app.name') ?: 'Website'));
+        $host = (string) (ShareUrl::host(ShareUrl::siteRoot()) ?: '');
+        $font = self::fontPath();
+        if ($font !== null && function_exists('imagettftext')) {
+            self::drawWrappedCentered($canvas, $font, 28, 430, 1000, $fg, $label, 2);
+            if ($host !== '') {
+                $box = imagettfbbox(16, 0, $font, $host);
+                $hostWidth = is_array($box) ? abs($box[2] - $box[0]) : 0;
+                imagettftext($canvas, 16, 0, (int) ((self::WIDTH - $hostWidth) / 2), 530, $muted, $font, $host);
+            }
+        } else {
+            imagestring($canvas, 5, 96, 430, self::ascii($label), $fg);
+        }
+
+        ob_start();
+        imagejpeg($canvas, null, (int) config('share.quality', 82));
+        imagedestroy($canvas);
+        $jpeg = ob_get_clean();
+
+        return is_string($jpeg) && strlen($jpeg) > 4000 ? $jpeg : null;
+    }
+
     private static function render(string $source): ?string
     {
         $bytes = self::download($source);
@@ -122,6 +178,12 @@ final class ShareCard
             imagedestroy($image);
 
             return null;
+        }
+        if (self::isLogoSource($source)) {
+            $jpeg = self::renderLogo($image);
+            imagedestroy($image);
+
+            return $jpeg;
         }
         $scale = max(self::WIDTH / $width, self::HEIGHT / $height);
         $targetW = max(self::WIDTH, (int) ceil($width * $scale));
@@ -448,6 +510,37 @@ final class ShareCard
         return is_string($jpeg) ? $jpeg : '';
     }
 
+
+    private static function drawWrappedCentered($canvas, string $font, int $size, int $y, int $maxWidth, int $color, string $text, int $maxLines): void
+    {
+        $words = preg_split('/\s+/u', trim($text)) ?: [];
+        $lines = [];
+        $current = '';
+        foreach ($words as $word) {
+            $trial = $current === '' ? $word : $current.' '.$word;
+            $box = imagettfbbox($size, 0, $font, $trial);
+            $width = is_array($box) ? abs($box[2] - $box[0]) : 0;
+            if ($width > $maxWidth && $current !== '') {
+                $lines[] = $current;
+                $current = $word;
+                if (count($lines) >= $maxLines) {
+                    break;
+                }
+            } else {
+                $current = $trial;
+            }
+        }
+        if ($current !== '' && count($lines) < $maxLines) {
+            $lines[] = $current;
+        }
+        foreach ($lines as $index => $line) {
+            $box = imagettfbbox($size, 0, $font, $line);
+            $width = is_array($box) ? abs($box[2] - $box[0]) : 0;
+            $x = (int) ((self::WIDTH - $width) / 2);
+            imagettftext($canvas, $size, 0, $x, $y + ($index * ($size + 16)), $color, $font, $line);
+        }
+    }
+
     private static function drawWrapped($canvas, string $font, int $size, int $x, int $y, int $maxWidth, int $color, string $text, int $maxLines): void
     {
         $words = preg_split('/\s+/u', trim($text)) ?: [];
@@ -511,7 +604,7 @@ final class ShareCard
 
     private static function cachePath(string $source): string
     {
-        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v2').'.jpg');
+        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v4').'.jpg');
     }
 
     private static function defaultImage(): string

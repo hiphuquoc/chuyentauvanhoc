@@ -70,4 +70,11 @@ class ShareUrlTest extends TestCase
         $this->assertSame('listing', SchemaPage::kind('tour_location'));
         $this->assertSame('product', SchemaPage::kind('ship_info'));
     }
+
+    public function test_profile_share_type_and_logo_source(): void
+    {
+        $this->assertSame('profile', \App\Support\Share\ShareMeta::typeFromSeo('trainer_info'));
+        $this->assertTrue(ShareCard::isLogoSource('https://example.com/storage/images/logo-site.webp'));
+        $this->assertFalse(ShareCard::isLogoSource('https://example.com/storage/images/upload/banner.jpg'));
+    }
 }

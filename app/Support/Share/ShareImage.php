@@ -22,6 +22,7 @@ final class ShareImage
         'banner',
         'cover',
         'photo',
+        'file_cloud_logo',
         'og_image',
         'og_image_override',
     ];
