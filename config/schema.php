@@ -9,7 +9,7 @@ return [
     'commerce_kind' => 'product',
     'language' => 'vi',
     'home_label' => 'Trang chủ',
-    'logo' => '',
+    'logo' => '/images/logo-chuyentauvanhoc.png',
     'image' => '',
     'email' => '',
     'telephone' => '',

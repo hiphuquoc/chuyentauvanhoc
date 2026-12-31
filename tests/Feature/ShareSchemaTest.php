@@ -146,6 +146,48 @@ class ShareSchemaTest extends TestCase
         }
     }
 
+
+    public function test_organization_logo_stays_on_this_site(): void
+    {
+        $logo = \App\Support\Share\ShareCard::logoUrl();
+        if ($logo === '') {
+            $this->assertSame('', $logo);
+            [$home, $html] = $this->homepage();
+            if ($home->status() === 200) {
+                $this->assertStringNotContainsString('https://hitour.vn/storage/images/upload/logo-share-type-manager-upload.png', $html);
+            }
+
+            return;
+        }
+        $host = \App\Support\Share\ShareUrl::host($logo);
+        $allowed = array_filter([
+            \App\Support\Share\ShareUrl::host(\App\Support\Share\ShareUrl::siteRoot()),
+            \App\Support\Share\ShareUrl::host((string) config('app.url')),
+            \App\Support\Share\ShareUrl::host((string) config('share.public_origin')),
+            'storage.googleapis.com',
+        ]);
+        $ok = in_array($host, $allowed, true) || str_ends_with((string) $host, '.storage.googleapis.com');
+        $this->assertTrue($ok, $logo);
+        $own = strtolower((string) config('schema.name').' '.config('app.name'));
+        if (! str_contains($own, 'hitour')) {
+            $this->assertStringNotContainsString('hitour.vn', $logo);
+            $this->assertStringNotContainsString('logo-share-type-manager-upload', $logo);
+        }
+        if (! str_contains($own, 'hợp tác') && ! str_contains($own, 'hop tac') && ! str_contains($own, 'hoptackinhdoanh')) {
+            $this->assertStringNotContainsString('logo-hoptackinhdoanh', $logo);
+        }
+        $this->assertStringNotContainsString('logo-mai-linh', $logo);
+        $this->assertStringNotContainsString('apple-touch-icon', $logo);
+    }
+
+    public function test_partner_logo_is_not_a_site_fallback(): void
+    {
+        $method = new \ReflectionMethod(ShareCard::class, 'discoverFitsSite');
+        $method->setAccessible(true);
+        $this->assertFalse($method->invoke(null, 'logo-mai-linh-express-type-manager-upload.webp'));
+        $this->assertFalse($method->invoke(null, 'tau-cao-toc-can-gio-slider-1667926803-1.webp'));
+    }
+
     public function test_share_fallback_stays_on_this_site(): void
     {
         $method = new \ReflectionMethod(ShareCard::class, 'fallbackSources');

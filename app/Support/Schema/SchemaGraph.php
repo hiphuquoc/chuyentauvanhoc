@@ -97,14 +97,7 @@ final class SchemaGraph
     public static function organization(): array
     {
         $type = config('schema.organization_type', 'Organization');
-        $logo = ShareUrl::absolute(self::firstConfig([
-            'schema.logo',
-            'schema.image',
-            'main_'.config('app.name').'.logo_main',
-            'main.logo_square',
-            'seo.site.default_og_image',
-            'seo.og_image',
-        ]));
+        $logo = \App\Support\Share\ShareCard::logoUrl();
         $node = self::clean([
             '@type' => $type,
             '@id' => self::site().'#organization',

@@ -32,7 +32,7 @@ final class ShareCard
         $query = http_build_query([
             'u' => $absolute,
             's' => self::sign($absolute),
-            'v' => '7',
+            'v' => '8',
         ], '', '&', PHP_QUERY_RFC3986);
 
         return ShareUrl::siteRoot().'/share-card.jpg?'.$query;
@@ -91,6 +91,130 @@ final class ShareCard
         return $jpeg;
     }
 
+
+    public static function logoUrl(): string
+    {
+        $cacheKey = 'share-logo:'.hash('sha256', ShareUrl::siteRoot().'|'.(string) config('schema.logo').'|'.(string) config('app.url'));
+        try {
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if (is_string($cached)) {
+                return $cached;
+            }
+        } catch (\Throwable) {
+            $cached = null;
+        }
+        $resolved = self::resolveLogoUrl();
+        try {
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $resolved, 600);
+        } catch (\Throwable) {
+            // Cache lỗi không được làm mất logo đã chọn.
+        }
+
+        return $resolved;
+    }
+
+    private static function resolveLogoUrl(): string
+    {
+        foreach (self::logoCandidates() as $candidate) {
+            foreach (self::pathVariants($candidate) as $variant) {
+                $absolute = ShareUrl::absolute($variant);
+                if ($absolute === null || ! self::usableLogoUrl($absolute, false)) {
+                    continue;
+                }
+                if (self::download($absolute) !== null) {
+                    return $absolute;
+                }
+            }
+        }
+        $discovered = self::discoverLocalImage();
+        if (is_string($discovered) && self::usableLogoUrl($discovered, true) && self::download($discovered) !== null) {
+            return $discovered;
+        }
+
+        return '';
+    }
+
+    /** @return list<string> */
+    private static function logoCandidates(): array
+    {
+        $candidates = [
+            (string) config('schema.logo'),
+            (string) config('branding.logo'),
+            (string) config('main_'.config('app.name').'.logo_main'),
+            (string) config('main.logo_square'),
+            (string) config('main.logo'),
+            (string) env('APP_LOGO', ''),
+        ];
+        if (class_exists(\App\Support\BrandMark::class) && method_exists(\App\Support\BrandMark::class, 'data')) {
+            try {
+                $mark = \App\Support\BrandMark::data();
+                if (is_array($mark) && ! empty($mark['logo_url'])) {
+                    array_unshift($candidates, (string) $mark['logo_url']);
+                }
+            } catch (\Throwable) {
+                // Logo landing không đọc được thì bỏ qua.
+            }
+        }
+        if (function_exists('site_logo_url')) {
+            try {
+                $candidates[] = (string) site_logo_url();
+            } catch (\Throwable) {
+                // Logo dự án không đọc được thì bỏ qua.
+            }
+        }
+        $base = rtrim((string) config('landing.images_base'), '/');
+        $file = ltrim((string) config('landing.logo_file'), '/');
+        if ($base !== '' && $file !== '') {
+            $candidates[] = $base.'/'.$file;
+        }
+
+        return array_values(array_filter(array_map('trim', $candidates)));
+    }
+
+    private static function usableLogoUrl(string $url, bool $discovered): bool
+    {
+        if (self::isWeakSource($url) || ! self::isLogoSource($url)) {
+            return false;
+        }
+        if (! self::usableFallbackHost($url) || self::namesAnotherBrand($url) || self::foreignTemplateLogo($url)) {
+            return false;
+        }
+        if ($discovered && ! self::logoFitsSite($url)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static function foreignTemplateLogo(string $url): bool
+    {
+        $file = strtolower(basename((string) (parse_url($url, PHP_URL_PATH) ?: $url)));
+        if (! str_contains($file, 'logo-share')) {
+            return false;
+        }
+        $own = (string) preg_replace('/[^a-z0-9]+/', '', strtolower(config('schema.name').' '.config('app.name').' '.(ShareUrl::host(ShareUrl::siteRoot()) ?: '')));
+
+        return ! str_contains($own, 'hitour');
+    }
+
+    private static function logoFitsSite(string $name): bool
+    {
+        $haystack = (string) preg_replace('/[^a-z0-9]+/', '', strtolower($name));
+        foreach ([
+            (string) config('schema.name'),
+            (string) config('app.name'),
+            (string) (ShareUrl::host(ShareUrl::siteRoot()) ?: ''),
+        ] as $value) {
+            $token = (string) preg_replace('/[^a-z0-9]+/', '', strtolower($value));
+            $token = preg_replace('/(com|net|vn|org)$/', '', $token) ?: $token;
+            if (strlen($token) >= 4 && str_contains($haystack, $token)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function isWeakSource(?string $source): bool
     {
         $source = trim((string) $source);
@@ -102,7 +226,7 @@ final class ShareCard
             return true;
         }
 
-        return (bool) preg_match('/image-default|default[-_]?\d+x\d+|placeholder|no[-_]?image|background-of-image|dummy\.|favicon|empty-cart|bg-wave|\/svg\//i', $path);
+        return (bool) preg_match('/image-default|default[-_]?\d+x\d+|placeholder|no[-_]?image|background-of-image|dummy\.|favicon|apple[-_]?touch|empty-cart|bg-wave|\/svg\//i', $path);
     }
 
 
@@ -268,7 +392,7 @@ final class ShareCard
     private static function namesAnotherBrand(string $value): bool
     {
         $file = strtolower(basename((string) (parse_url($value, PHP_URL_PATH) ?: $value)));
-        $own = strtolower((string) preg_replace('/[^a-z0-9]+/', '', config('schema.name').' '.config('app.name').' '.(ShareUrl::host(ShareUrl::siteRoot()) ?: '')));
+        $own = (string) preg_replace('/[^a-z0-9]+/', '', strtolower(config('schema.name').' '.config('app.name').' '.(ShareUrl::host(ShareUrl::siteRoot()) ?: '')));
         foreach (['hoptackinhdoanh', 'hitour', 'condaolife', 'zenpot', 'wallsora', 'wrpfvietnam', 'vitravel', 'ninedashline', 'paracelislands', 'websitekiengiang', 'chuyentauvanhoc', 'liendoancutathehinh'] as $brand) {
             if (str_contains($file, $brand) && ! str_contains($own, $brand)) {
                 return true;
@@ -301,18 +425,18 @@ final class ShareCard
     private static function discoverFitsSite(string $name): bool
     {
         if (self::isLogoSource($name)) {
-            return true;
+            return self::logoFitsSite($name) && ! self::foreignTemplateLogo($name);
         }
         if (! preg_match('/banner|slider|cover|hero|wallpaper/i', $name)) {
             return false;
         }
-        $haystack = strtolower((string) preg_replace('/[^a-z0-9]+/', '', $name));
+        $haystack = (string) preg_replace('/[^a-z0-9]+/', '', strtolower($name));
         foreach ([
             (string) config('schema.name'),
             (string) config('app.name'),
             (string) (ShareUrl::host(ShareUrl::siteRoot()) ?: ''),
         ] as $value) {
-            $token = strtolower((string) preg_replace('/[^a-z0-9]+/', '', $value));
+            $token = (string) preg_replace('/[^a-z0-9]+/', '', strtolower($value));
             $token = preg_replace('/(com|net|vn|org)$/', '', $token) ?: $token;
             if (strlen($token) >= 4 && str_contains($haystack, $token)) {
                 return true;
@@ -435,6 +559,7 @@ final class ShareCard
     {
         $sources = [];
         foreach ([
+            self::logoUrl(),
             self::defaultImage(),
             (string) config('schema.logo'),
             (string) config('schema.image'),
@@ -722,7 +847,7 @@ final class ShareCard
 
     private static function cachePath(string $source): string
     {
-        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v6').'.jpg');
+        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v7').'.jpg');
     }
 
     private static function defaultImage(): string
