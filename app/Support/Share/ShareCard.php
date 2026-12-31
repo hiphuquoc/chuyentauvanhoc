@@ -32,7 +32,7 @@ final class ShareCard
         $query = http_build_query([
             'u' => $absolute,
             's' => self::sign($absolute),
-            'v' => '6',
+            'v' => '7',
         ], '', '&', PHP_QUERY_RFC3986);
 
         return ShareUrl::siteRoot().'/share-card.jpg?'.$query;
@@ -297,6 +297,31 @@ final class ShareCard
         return $blank;
     }
 
+
+    private static function discoverFitsSite(string $name): bool
+    {
+        if (self::isLogoSource($name)) {
+            return true;
+        }
+        if (! preg_match('/banner|slider|cover|hero|wallpaper/i', $name)) {
+            return false;
+        }
+        $haystack = strtolower((string) preg_replace('/[^a-z0-9]+/', '', $name));
+        foreach ([
+            (string) config('schema.name'),
+            (string) config('app.name'),
+            (string) (ShareUrl::host(ShareUrl::siteRoot()) ?: ''),
+        ] as $value) {
+            $token = strtolower((string) preg_replace('/[^a-z0-9]+/', '', $value));
+            $token = preg_replace('/(com|net|vn|org)$/', '', $token) ?: $token;
+            if (strlen($token) >= 4 && str_contains($haystack, $token)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function download(string $source): ?string
     {
         $local = self::readLocal($source);
@@ -479,6 +504,9 @@ final class ShareCard
                     continue;
                 }
                 if (preg_match('/admin|vendor|icon|sprite|avatar-default/i', $file)) {
+                    continue;
+                }
+                if (! self::discoverFitsSite($name)) {
                     continue;
                 }
                 $size = (int) $fileInfo->getSize();
@@ -694,7 +722,7 @@ final class ShareCard
 
     private static function cachePath(string $source): string
     {
-        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v5').'.jpg');
+        return storage_path('app/share-cards/'.hash('sha256', $source.'|'.self::WIDTH.'x'.self::HEIGHT.'|v6').'.jpg');
     }
 
     private static function defaultImage(): string
