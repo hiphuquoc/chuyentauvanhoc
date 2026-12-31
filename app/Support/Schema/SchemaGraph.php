@@ -246,6 +246,14 @@ final class SchemaGraph
                 'taxID' => $page['tax_id'] ?? null,
                 'image' => $image,
             ]),
+            'profile' => self::clean([
+                '@type' => 'Person',
+                '@id' => $url.'#person',
+                'name' => $name,
+                'description' => $description !== '' ? $description : null,
+                'url' => $url,
+                'image' => $image,
+            ]),
             'event' => self::event($page, $url, $name, $description, $image),
             'listing', 'collection' => self::itemList($page, $url, $name),
             'software' => self::clean([
@@ -268,9 +276,6 @@ final class SchemaGraph
     private static function product(array $page, string $url, string $name, string $description, string $image): ?array
     {
         $offer = self::offer($page, $url);
-        if ($offer === null && empty($page['sku'])) {
-            return null;
-        }
 
         return self::clean([
             '@type' => 'Product',
@@ -333,6 +338,18 @@ final class SchemaGraph
             'eventStatus' => 'https://schema.org/EventScheduled',
             'organizer' => ['@id' => self::site().'#organization'],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     */
+    public static function itemListScript(array $page): string
+    {
+        $url = ShareUrl::absolute((string) ($page['url'] ?? '')) ?: ShareUrl::siteRoot();
+        $name = ShareMeta::plain((string) ($page['name'] ?? config('schema.name', config('app.name'))));
+        $list = self::itemList($page, $url, $name);
+
+        return $list ? JsonLd::script(array_merge(['@context' => 'https://schema.org'], $list)) : '';
     }
 
     /**

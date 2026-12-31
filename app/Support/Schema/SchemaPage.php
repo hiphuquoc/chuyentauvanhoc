@@ -52,13 +52,9 @@ final class SchemaPage
         }
         if ($part === 'itemlist') {
             $page = self::context($vars);
-            if (! in_array($page['kind'], ['website', 'listing', 'collection'], true)) {
-                $page['kind'] = 'listing';
-            }
             $page['items'] = self::listItems($vars['data'] ?? $vars['items'] ?? [], (string) ($vars['language'] ?? 'vi'));
-            $page['site_nodes'] = false;
 
-            return JsonLd::script(SchemaGraph::page($page));
+            return SchemaGraph::itemListScript($page);
         }
         if ($part === 'series') {
             return '';
@@ -110,14 +106,7 @@ final class SchemaPage
         if (! empty($vars['listingCanonical'])) {
             $url = (string) $vars['listingCanonical'];
         }
-        $image = self::value($seo, ['image']) ?: self::value($item, ['image', 'image_small']);
-        if ($image !== '' && class_exists(\App\Helpers\Image::class) && method_exists(\App\Helpers\Image::class, 'getUrlImageCloud') && ! preg_match('#^https?://#i', $image)) {
-            try {
-                $image = (string) \App\Helpers\Image::getUrlImageCloud($image);
-            } catch (\Throwable) {
-                // Giữ đường dẫn gốc nếu helper ảnh không dùng được.
-            }
-        }
+        $image = \App\Support\Share\ShareImage::from($seo, $item, $vars['files'] ?? null);
         $type = self::value($seo, ['type']) ?: self::value($item, ['type']);
         $kind = self::kind($type, $vars);
 
@@ -179,6 +168,21 @@ final class SchemaPage
         }
         if (str_contains($type, 'event') || str_contains($type, 'contest') || str_contains($type, 'giai')) {
             return 'event';
+        }
+        if (str_contains($type, 'trainer') || str_contains($type, 'referee') || str_contains($type, 'athlete') || str_contains($type, 'teacher')) {
+            return 'profile';
+        }
+        if (str_contains($type, 'guide') || str_contains($type, 'document')) {
+            return 'article';
+        }
+        if (preg_match('/location|category|tag_|style_|continent|country|departure|industry|province|hub/', $type)) {
+            return 'listing';
+        }
+        if (str_contains($type, 'partner')) {
+            return 'company';
+        }
+        if (preg_match('/ship_info|air_info|service_info|combo_info/', $type)) {
+            return 'product';
         }
         if ($type === '' || $type === 'home' || $type === 'page_info' || $type === 'page') {
             return 'website';

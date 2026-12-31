@@ -18,14 +18,10 @@ return [
     'same_as' => [],
     'kinds' => [
         'home' => 'website',
-        'blog_info' => 'article',
-        'category_blog' => 'listing',
-        'company_info' => 'company',
-        'company_detail' => 'company',
         'page_info' => 'website',
-        'tour_info' => 'tour',
-        'hotel_info' => 'hotel',
-        'product_info' => 'product',
-        'wallpaper_info' => 'product',
+        'blog_info' => 'article',
+        'blogs_info' => 'article',
+        'category_blog' => 'listing',
+        'categories_info' => 'listing',
     ],
 ];

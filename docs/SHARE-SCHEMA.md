@@ -6,7 +6,7 @@ Máy chủ chỉ lấy ảnh từ host của site, `SHARE_PUBLIC_ORIGIN`, host �
 
 `og:url` trùng canonical. Trang chủ ngôn ngữ mặc định không giữ hậu tố `/vi`. `og:type` là `website`, `article` hoặc `product` theo loại trang. `article:published_time` chỉ xuất hiện khi `og:type` là `article`.
 
-Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
+Khi SEO chưa có ảnh, hệ thống lấy ảnh của nội dung trang. Khi trang không có ảnh thật, thẻ chia sẻ vẽ tên site bằng font Unicode trong `resources/fonts/DejaVuSans.ttf`. Ảnh sóng, icon và file trong thư mục `svg` không được dùng làm ảnh chia sẻ.
 
 JSON-LD đi qua `App\Support\Schema\JsonLd` và `SchemaGraph`. Organization và WebSite khai báo một lần. Loại chính theo trang:
 
@@ -30,3 +30,13 @@ Không khai báo điểm đánh giá, giá trang chủ hoặc CreativeWorkSeries
 2. Tải URL đó và xác nhận `Content-Type: image/jpeg`, JPEG 1200×630, dung lượng lớn hơn ảnh nền trống.
 3. Đọc JSON-LD và đối chiếu loại schema với loại trang.
 4. Chạy `php artisan test --filter=Share`.
+
+Ảnh chia sẻ lấy theo thứ tự: ảnh SEO, ảnh của nội dung (`file_cloud`, ảnh sản phẩm, ảnh bìa, ảnh thư viện), rồi ảnh mặc định của site. Ảnh chỉ được chọn khi đọc được trên đĩa, trên tên miền public, hoặc trên kho ảnh đã cho phép. Đường dẫn thư viện dạng tên file được ghép với địa chỉ kho ảnh của site. Trang không còn nội dung thì trả 404. Sitemap chỉ giữ URL còn bản ghi nội dung.
+
+## Loại trang của site này
+
+| Loại trang | Schema |
+| --- | --- |
+| Bài viết | Article |
+| Chuyên mục | CollectionPage |
+| Trang | WebPage |

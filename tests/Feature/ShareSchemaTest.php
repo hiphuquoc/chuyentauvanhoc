@@ -56,6 +56,7 @@ class ShareSchemaTest extends TestCase
         ]);
         $encoded = json_encode($graph);
         $this->assertIsString($encoded);
+        $this->assertStringContainsString('"Product"', $encoded);
         $this->assertStringNotContainsString('"Offer"', $encoded);
         $this->assertStringNotContainsString('aggregateRating', $encoded);
     }

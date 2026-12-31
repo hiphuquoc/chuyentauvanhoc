@@ -65,5 +65,9 @@ class ShareUrlTest extends TestCase
         $this->assertSame('tour', SchemaPage::kind('tour_info'));
         $this->assertSame('hotel', SchemaPage::kind('hotel_info'));
         $this->assertSame('product', SchemaPage::kind('wallpaper_info'));
+        $this->assertSame('profile', SchemaPage::kind('trainer_info'));
+        $this->assertSame('tour', SchemaPage::kind('tour_info_foreign'));
+        $this->assertSame('listing', SchemaPage::kind('tour_location'));
+        $this->assertSame('product', SchemaPage::kind('ship_info'));
     }
 }

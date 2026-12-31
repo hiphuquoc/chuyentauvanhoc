@@ -84,8 +84,12 @@ class SeoSitemapGenerator
             if ($rows->isEmpty()) {
                 break;
             }
+            $live = $this->liveSeoIds((string) $type, $rows->pluck('id')->all());
             foreach ($rows as $row) {
                 $lastId = (int) $row->id;
+                if (is_array($live) && ! isset($live[(int) $row->id])) {
+                    continue;
+                }
                 $slug = ltrim((string) $row->{$slugColumn}, '/');
                 if ($slug === '' || substr($slug, -4) === '.xml') {
                     continue;
@@ -150,12 +154,16 @@ class SeoSitemapGenerator
                 ->where('t.slug_full', '!=', '')
                 ->orderBy('t.id')
                 ->limit(500)
-                ->get(['t.id', 't.slug_full', 't.updated_at']);
+                ->get(['t.id', 't.seo_id', 't.slug_full', 't.updated_at']);
             if ($rows->isEmpty()) {
                 break;
             }
+            $live = $this->liveSeoIds((string) $type, $rows->pluck('seo_id')->all());
             foreach ($rows as $row) {
                 $lastId = (int) $row->id;
+                if (is_array($live) && ! isset($live[(int) $row->seo_id])) {
+                    continue;
+                }
                 $slug = ltrim((string) $row->slug_full, '/');
                 if ($slug === '') {
                     continue;
@@ -187,6 +195,20 @@ class SeoSitemapGenerator
         }
 
         return $urls;
+    }
+
+
+    private function liveSeoIds($type, $seoIds)
+    {
+        $seoIds = array_values(array_filter(array_map('intval', $seoIds)));
+        if ($seoIds === [] || ! Schema::hasTable($type) || ! Schema::hasColumn($type, 'seo_id')) {
+            return null;
+        }
+
+        return array_fill_keys(
+            DB::table($type)->whereIn('seo_id', $seoIds)->pluck('seo_id')->all(),
+            true
+        );
     }
 
     private function slugColumn()
